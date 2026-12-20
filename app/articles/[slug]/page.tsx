@@ -56,6 +56,12 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
     description: article.summary,
     path: `/articles/${article.slug}`,
     keywords: article.tags || ['RBT Practice AI', 'RBT Exam Study Guide'],
+    article: {
+      publishedTime: (article.publishedAt || article.createdAt).split('T')[0],
+      modifiedTime: (article.updatedAt || article.lastReviewed || article.createdAt).split('T')[0],
+      authors: [article.authorName || 'RBT Practice AI Editorial Team'],
+      tags: article.tags,
+    },
   });
 }
 
@@ -82,8 +88,36 @@ export default async function PublicArticleDetailPage({ params }: ArticlePagePro
     );
   }
 
+  const publishedDate = (article.publishedAt || article.createdAt).split('T')[0];
+  const lastReviewedDate = (article.lastReviewed || article.updatedAt || article.createdAt).split('T')[0];
+  const articleUrl = `https://www.rbtpracticeai.com/articles/${article.slug}`;
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.summary,
+    url: articleUrl,
+    mainEntityOfPage: articleUrl,
+    datePublished: publishedDate,
+    dateModified: lastReviewedDate,
+    author: {
+      '@type': 'Organization',
+      name: article.authorName || 'RBT Practice AI Editorial Team',
+      url: 'https://www.rbtpracticeai.com/editorial-team',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'RBT Practice AI',
+      url: 'https://www.rbtpracticeai.com',
+    },
+  };
+
   return (
     <div className="min-h-screen bg-slate-50/50 py-12 px-4 sm:px-6 lg:px-8 space-y-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+      />
       {/* Top Navigation */}
       <div className="max-w-4xl mx-auto flex items-center justify-between">
         <Link href="/articles">
@@ -117,7 +151,7 @@ export default async function PublicArticleDetailPage({ params }: ArticlePagePro
               <div className="flex items-center space-x-3">
                 <span className="font-extrabold text-slate-900">{article.authorName || 'RBT Practice AI Editorial Team'}</span>
                 <span>•</span>
-                <span>{new Date(article.publishedAt || article.createdAt).toLocaleDateString()}</span>
+                <span>Published: <time dateTime={publishedDate}>{publishedDate}</time></span>
                 <span>•</span>
                 <span className="font-mono text-slate-600">{article.readTimeMinutes} min read</span>
               </div>
@@ -139,8 +173,8 @@ export default async function PublicArticleDetailPage({ params }: ArticlePagePro
             author={article.authorName || 'RBT Practice AI Editorial Team'}
             pageTitle={article.title}
             topicId={article.slug}
-            publishedDate={article.publishedAt?.split('T')[0] || '2025-01-15'}
-            lastReviewedDate="2026-09-23"
+            publishedDate={publishedDate}
+            lastReviewedDate={lastReviewedDate}
           />
 
           {/* Clinical Boundary Banner */}

@@ -26,6 +26,12 @@ export async function generateMetadata({
     description: trimmedDesc,
     path: `/articles/${article.slug}`,
     keywords: article.tags || ['RBT Exam', 'ABA Study Guide'],
+    article: {
+      publishedTime: (article.publishedAt || article.createdAt).split('T')[0],
+      modifiedTime: (article.updatedAt || article.lastReviewed || article.createdAt).split('T')[0],
+      authors: [article.authorName || 'RBT Practice AI Editorial Team'],
+      tags: article.tags,
+    },
   });
 }
 

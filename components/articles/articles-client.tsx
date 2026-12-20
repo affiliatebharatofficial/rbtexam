@@ -80,7 +80,7 @@ export function ArticlesClient({ initialArticles }: ArticlesClientProps) {
               <div className="flex items-center space-x-3 text-xs text-slate-400">
                 <span className="font-semibold text-slate-200">{featuredArticle.authorName}</span>
                 <span>•</span>
-                <span>{new Date(featuredArticle.publishedAt || featuredArticle.createdAt).toLocaleDateString()}</span>
+                <span>Published: <time dateTime={(featuredArticle.publishedAt || featuredArticle.createdAt).split('T')[0]}>{(featuredArticle.publishedAt || featuredArticle.createdAt).split('T')[0]}</time></span>
               </div>
 
               <Link href={`/articles/${featuredArticle.slug}`}>
@@ -166,7 +166,7 @@ export function ArticlesClient({ initialArticles }: ArticlesClientProps) {
               </div>
 
               <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="text-slate-500 font-medium">{art.authorName}</span>
+                <span className="text-slate-500 font-medium">{art.authorName} • <time dateTime={(art.publishedAt || art.createdAt).split('T')[0]}>{(art.publishedAt || art.createdAt).split('T')[0]}</time></span>
                 <Link
                   href={`/articles/${art.slug}`}
                   className="font-bold text-[#2563EB] hover:underline flex items-center space-x-1"

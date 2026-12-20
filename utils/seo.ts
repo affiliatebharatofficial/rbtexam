@@ -43,6 +43,7 @@ export function constructMetadata({
   path = '',
   noIndex = false,
   keywords = SITE_CONFIG.keywords,
+  article,
 }: {
   title?: string;
   description?: string;
@@ -51,6 +52,8 @@ export function constructMetadata({
   path?: string;
   noIndex?: boolean;
   keywords?: string[];
+  /** Static, stored article dates — emitted as OG article:*_time tags. */
+  article?: { publishedTime: string; modifiedTime: string; authors?: string[]; tags?: string[] };
 } = {}): Metadata {
   const pagePath = path ? (path.startsWith('/') ? path : `/${path}`) : '';
   let fullCanonical = canonicalUrl || `${PRIMARY_DOMAIN}${pagePath || '/'}`;
@@ -116,7 +119,15 @@ export function constructMetadata({
         },
       ],
       locale: 'en_US',
-      type: 'website',
+      ...(article
+        ? {
+            type: 'article' as const,
+            publishedTime: article.publishedTime,
+            modifiedTime: article.modifiedTime,
+            authors: article.authors,
+            tags: article.tags,
+          }
+        : { type: 'website' as const }),
     },
     twitter: {
       card: 'summary_large_image',

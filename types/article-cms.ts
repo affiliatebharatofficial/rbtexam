@@ -24,6 +24,8 @@ export interface Article {
   publishedAt?: string;
   createdAt: string;
   updatedAt: string;
+  /** Date the content was last editorially reviewed (static, stored with the article). */
+  lastReviewed?: string;
 }
 
 export interface CreateArticleInput {
