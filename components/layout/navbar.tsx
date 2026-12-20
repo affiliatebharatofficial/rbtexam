@@ -6,7 +6,7 @@ import { useAuth } from '@/context/auth-context';
 import { useLanguage } from '@/context/language-context';
 import { LanguageSelector } from '@/components/layout/language-selector';
 import { UserProfileModal } from '@/components/auth/user-profile-modal';
-import { Sparkles, Brain, BookOpen, Layers, Users, Menu, X, ArrowRight, User, LogOut, Settings, ShieldCheck, ChevronDown } from 'lucide-react';
+import { Sparkles, Brain, BookOpen, Layers, Users, Menu, X, ArrowRight, User, LogOut, Settings, ShieldCheck, ChevronDown, Award } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export function Navbar() {
@@ -24,6 +24,7 @@ export function Navbar() {
     { href: homeRoute, label: homeLabel, icon: homeIcon },
     { href: '/exam', label: t('nav.practiceQuestions', 'Practice Questions'), icon: Sparkles },
     { href: '/rbt/mock-exam', label: t('nav.mockExams', 'Mock Exams'), icon: Sparkles },
+    { href: '/bcaba', label: 'BCaBA', icon: Award },
     { href: '/flashcards', label: t('nav.flashcards', 'Flashcards'), icon: Layers },
     { href: '/task-list', label: t('nav.studyGuides', 'Study Guides'), icon: BookOpen },
     { href: '/tutor', label: t('nav.aiTutor', 'AI Tutor'), icon: BookOpen },

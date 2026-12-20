@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { d1Query, d1QueryFirst, isD1Available } from '@/lib/d1';
 import { MASTER_QUESTION_BANK } from '@/lib/master-question-bank';
+import { BCABA_SEED_QUESTIONS } from '@/lib/bcaba-questions-bank';
 import { MasterQuestion } from '@/types/master-question';
 
 export const dynamic = 'force-dynamic';
@@ -42,13 +43,15 @@ export async function GET() {
           });
         }
 
-        const total = totalRow?.cnt ?? 0;
-        if (total > 0) {
+        // Canonical BCaBA bank lives in code, not D1 — count it too.
+        const canonicalBCaBA = BCABA_SEED_QUESTIONS.length;
+        const total = (totalRow?.cnt ?? 0) + canonicalBCaBA;
+        if ((totalRow?.cnt ?? 0) > 0) {
           return NextResponse.json({
             total,
-            published: publishedRow?.cnt ?? total,
-            rbt: rbtRow?.cnt ?? total,
-            bcaba: bcabaRow?.cnt ?? 0,
+            published: (publishedRow?.cnt ?? 0) + canonicalBCaBA,
+            rbt: rbtRow?.cnt ?? 0,
+            bcaba: (bcabaRow?.cnt ?? 0) + canonicalBCaBA,
             bcba: bcbaRow?.cnt ?? 0,
             featured: premiumRow?.cnt ?? 0,
             domainCounts,
@@ -60,7 +63,7 @@ export async function GET() {
     }
 
     // High-availability fallback to canonical master question bank
-    const allQ: MasterQuestion[] = MASTER_QUESTION_BANK;
+    const allQ: MasterQuestion[] = [...MASTER_QUESTION_BANK, ...BCABA_SEED_QUESTIONS];
     const fallbackDomainCounts: Record<string, number> = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 };
     allQ.forEach((q) => {
       const cat = (q.category || '').toLowerCase();

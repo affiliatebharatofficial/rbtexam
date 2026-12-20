@@ -4,6 +4,9 @@ import { mapDbRowToMasterQuestion, createServerQuestionAsync } from '@/lib/maste
 import { QuestionFilterParams, MasterQuestion } from '@/types/master-question';
 import { isValidCertification } from '@/lib/certifications-config';
 import { MASTER_QUESTION_BANK } from '@/lib/master-question-bank';
+// Server-only: the BCaBA bank carries answers, so it must never be
+// imported by a client component (admin UI imports master-question-bank).
+import { BCABA_SEED_QUESTIONS } from '@/lib/bcaba-questions-bank';
 import { getAdminUser, requireAdminAuth } from '@/lib/server-auth';
 import { stripAnswerFieldsList } from '@/lib/question-sanitize';
 
@@ -29,6 +32,31 @@ export async function GET(request: NextRequest) {
 
     let questions: MasterQuestion[] = [];
     let total = 0;
+
+    const applyJsFilters = (pool: MasterQuestion[]) => {
+      let out = pool;
+      if (certification !== 'ALL') out = out.filter((q) => q.certification === certification);
+      if (category !== 'ALL') {
+        const c = category.trim().toLowerCase();
+        out = out.filter((q) => (q.category || '').toLowerCase().includes(c));
+      }
+      if (difficulty !== 'ALL') out = out.filter((q) => q.difficulty === difficulty);
+      if (status !== 'ALL') out = out.filter((q) => (q.status || 'published') === status);
+      if (search && search.trim() !== '') {
+        const t = search.trim().toLowerCase();
+        out = out.filter((q) =>
+          (q.question || '').toLowerCase().includes(t) ||
+          (q.scenarioText || '').toLowerCase().includes(t) ||
+          (q.id || '').toLowerCase().includes(t) ||
+          (q.category || '').toLowerCase().includes(t)
+        );
+      }
+      return out;
+    };
+    // The canonical BCaBA bank lives in code, not D1. Always merge it with
+    // any D1 rows so one CMS-added BCaBA question can't hide the other 300.
+    const isBCaBA = certification === 'BCaBA';
+    let d1Questions: MasterQuestion[] = [];
 
     // 1. Query Cloudflare D1 Native Database
     if (isD1Available()) {
@@ -77,7 +105,7 @@ export async function GET(request: NextRequest) {
 
         const validSortCol = sortBy === 'question' ? 'question_text' : 'created_at';
         sql += ` ORDER BY ${validSortCol} ${sortOrder === 'asc' ? 'ASC' : 'DESC'} LIMIT ? OFFSET ?`;
-        params.push(limit, startIndex);
+        if (isBCaBA) params.push(2000, 0); else params.push(limit, startIndex);
 
         const [dbRows, countResult] = await Promise.all([
           d1Query(sql, params),
@@ -85,41 +113,30 @@ export async function GET(request: NextRequest) {
         ]);
 
         if (Array.isArray(dbRows) && dbRows.length > 0) {
-          questions = dbRows.map(mapDbRowToMasterQuestion);
-          total = countResult?.cnt ?? questions.length;
+          d1Questions = dbRows.map(mapDbRowToMasterQuestion);
+          if (!isBCaBA) {
+            questions = d1Questions;
+            total = countResult?.cnt ?? questions.length;
+          }
         }
       } catch (d1Err) {
         console.error('Error querying Cloudflare D1:', d1Err);
       }
     }
 
+    if (isBCaBA) {
+      const canonical = applyJsFilters(
+        BCABA_SEED_QUESTIONS
+      );
+      const seen = new Set(d1Questions.map((q) => q.id));
+      const merged = [...d1Questions, ...canonical.filter((q) => !seen.has(q.id))];
+      total = merged.length;
+      questions = merged.slice(startIndex, startIndex + limit);
+    }
+
     // 2. High-Availability Fallback: Canonical In-Memory Bank
-    if (questions.length === 0) {
-      let fallbackPool = [...MASTER_QUESTION_BANK];
-
-      if (certification !== 'ALL') {
-        fallbackPool = fallbackPool.filter((q) => q.certification === certification);
-      }
-      if (category !== 'ALL') {
-        const cleanCat = category.trim().toLowerCase();
-        fallbackPool = fallbackPool.filter((q) => (q.category || '').toLowerCase().includes(cleanCat));
-      }
-      if (difficulty !== 'ALL') {
-        fallbackPool = fallbackPool.filter((q) => q.difficulty === difficulty);
-      }
-      if (status !== 'ALL') {
-        fallbackPool = fallbackPool.filter((q) => (q.status || 'published') === status);
-      }
-      if (search && search.trim() !== '') {
-        const term = search.trim().toLowerCase();
-        fallbackPool = fallbackPool.filter((q) =>
-          (q.question || '').toLowerCase().includes(term) ||
-          (q.scenarioText || '').toLowerCase().includes(term) ||
-          (q.id || '').toLowerCase().includes(term) ||
-          (q.category || '').toLowerCase().includes(term)
-        );
-      }
-
+    if (questions.length === 0 && total === 0) {
+      const fallbackPool = applyJsFilters([...MASTER_QUESTION_BANK]);
       total = fallbackPool.length;
       questions = fallbackPool.slice(startIndex, startIndex + limit);
     }

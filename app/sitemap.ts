@@ -13,6 +13,8 @@ import { getPublishedArticles } from '@/lib/article-cms-engine';
 const STATIC_CONTENT_DATE = '2026-10-30';
 const QUESTION_CONTENT_DATE = '2026-09-25';
 const GLOSSARY_CONTENT_DATE = '2026-09-23';
+// - BCaBA hub/questions/mock exam: launched 2026-12-20 with the 300-question bank.
+const BCABA_CONTENT_DATE = '2026-12-20';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://www.rbtpracticeai.com';
@@ -38,6 +40,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/rbt/flashcards`, lastModified: STATIC_CONTENT_DATE, changeFrequency: 'daily', priority: 0.8 },
     { url: `${baseUrl}/rbt/glossary`, lastModified: GLOSSARY_CONTENT_DATE, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${baseUrl}/rbt/study-guide`, lastModified: STATIC_CONTENT_DATE, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${baseUrl}/bcaba`, lastModified: BCABA_CONTENT_DATE, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${baseUrl}/bcaba/mock-exam`, lastModified: BCABA_CONTENT_DATE, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${baseUrl}/bcaba/questions`, lastModified: BCABA_CONTENT_DATE, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${baseUrl}/tutor`, lastModified: STATIC_CONTENT_DATE, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${baseUrl}/articles`, lastModified: articlesIndexDate, changeFrequency: 'daily', priority: 0.8 },
     { url: `${baseUrl}/pricing`, lastModified: STATIC_CONTENT_DATE, changeFrequency: 'monthly', priority: 0.8 },

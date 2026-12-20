@@ -62,15 +62,19 @@ export const CERTIFICATION_CONFIGS: Record<CertificationLevel, CertificationConf
     id: 'BCaBA',
     displayName: 'Board Certified Assistant Behavior Analyst (BCaBA®)',
     shortName: 'BCaBA Exam Preparation',
-    examStandard: 'BACB BCaBA Current TCO',
-    taskListVersion: 'current',
-    officialExamQuestionCount: 160,
-    officialExamDurationMinutes: 210,
-    availableQuestionCounts: [20, 50, 160],
-    passingScorePercentage: 78,
-    status: 'coming_soon',
-    statusBadge: 'Coming Soon — Question Bank in Review',
-    isEnabledForExam: false,
+    examStandard: 'BACB BCaBA 6th Edition TCO',
+    taskListVersion: '6th_edition',
+    // Official exam: 175 questions in 4 hours = 150 scored + 25 unscored
+    // pilot questions (BACB examination information, 6th Edition TCO).
+    officialExamQuestionCount: 175,
+    officialExamDurationMinutes: 240,
+    availableQuestionCounts: [20, 50, 100, 175],
+    // Practice target only. The BACB reports a scaled score and does not
+    // publish an official percentage needed to pass.
+    passingScorePercentage: 80,
+    status: 'active',
+    statusBadge: 'Full 175-Question Simulation Available (150 Scored + 25 Pilot | 4 Hours)',
+    isEnabledForExam: true,
     domains: BCABA_TASK_LIST,
   },
 };

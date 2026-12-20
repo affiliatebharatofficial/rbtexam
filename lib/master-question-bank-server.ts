@@ -1,6 +1,7 @@
 import { MasterQuestion, QuestionStatus } from '@/types/master-question';
 import { d1Query, d1QueryFirst, d1Run, d1Batch, isD1Available } from './d1';
 import { FULL_BACB_SEED_QUESTIONS } from './seed-questions-bank';
+import { BCABA_SEED_QUESTIONS } from './bcaba-questions-bank';
 
 export function mapDbRowToMasterQuestion(row: any): MasterQuestion {
   let parsedOptions = [];
@@ -104,7 +105,7 @@ export function mapMasterQuestionToDbRow(data: Partial<MasterQuestion>): any {
  */
 export async function fetchQuestionByIdOrCodeAsync(idOrCode: string): Promise<MasterQuestion | null> {
   // 1. Fast in-memory lookup from canonical questions (0ms CPU)
-  const canonicalMatch = FULL_BACB_SEED_QUESTIONS.find(
+  const canonicalMatch = [...FULL_BACB_SEED_QUESTIONS, ...BCABA_SEED_QUESTIONS].find(
     (q) => q.id === idOrCode || (q as any).question_code === idOrCode
   );
   if (canonicalMatch) {

@@ -40,6 +40,8 @@ export function Footer() {
             <ul className="space-y-2.5 text-xs">
               <li><Link href="/exam" className="hover:text-white transition-colors">{t('nav.practiceQuestions', 'Practice Questions')}</Link></li>
               <li><Link href="/rbt/mock-exam" className="hover:text-white transition-colors">{t('nav.mockExams', 'Mock Exams')}</Link></li>
+              <li><Link href="/bcaba" className="hover:text-white transition-colors">BCaBA Exam Prep</Link></li>
+              <li><Link href="/bcaba/mock-exam" className="hover:text-white transition-colors">BCaBA Mock Exam</Link></li>
               <li><Link href="/flashcards" className="hover:text-white transition-colors">{t('nav.flashcards', 'Flashcards')}</Link></li>
               <li><Link href="/task-list" className="hover:text-white transition-colors">{t('nav.studyGuides', 'Study Guides')}</Link></li>
               <li><Link href="/tutor" className="hover:text-white transition-colors">{t('nav.aiTutor', 'AI Tutor')}</Link></li>

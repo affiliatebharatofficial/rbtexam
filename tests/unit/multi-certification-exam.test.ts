@@ -125,11 +125,16 @@ describe('Multi-Certification Exam Engine & Certification Isolation', () => {
       expect(config.domains.length).toBe(9); // Domains A through I
     });
 
-    it('should define BCaBA configuration as disabled (Coming Soon)', () => {
+    it('should define BCaBA with the official 6th Edition format (175 questions, 4 hours, 9 domains)', () => {
       const config = getCertificationConfig('BCaBA');
       expect(config.id).toBe('BCaBA');
-      expect(config.isEnabledForExam).toBe(false);
-      expect(config.status).toBe('coming_soon');
+      // 150 scored + 25 unscored pilot questions
+      expect(config.officialExamQuestionCount).toBe(175);
+      expect(config.officialExamDurationMinutes).toBe(240);
+      expect(config.isEnabledForExam).toBe(true);
+      expect(config.status).toBe('active');
+      expect(config.domains.length).toBe(9);
+      expect(config.domains.reduce((sum, d) => sum + (d.questionCountApprox || 0), 0)).toBe(150);
     });
 
     it('should correctly validate certification keys', () => {

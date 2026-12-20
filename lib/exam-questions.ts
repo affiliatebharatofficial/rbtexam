@@ -99,6 +99,11 @@ export function convertMasterQuestionsToExamQuestions(
     let domainId = 'A';
     if (targetCertification === 'BCBA') {
       domainId = bcbaCategoryMap[mq.category] || (mq.category.startsWith('A') ? 'A' : mq.category.startsWith('B') ? 'B' : 'A');
+    } else if (targetCertification === 'BCaBA') {
+      // BCaBA categories are stored as "C — Measurement, ..." so the
+      // leading letter is the official domain.
+      const lead = (mq.category || '').trim().charAt(0).toUpperCase();
+      domainId = 'ABCDEFGHI'.includes(lead) ? lead : 'A';
     } else {
       domainId = rbtCategoryMap[mq.category] || 'A';
     }
@@ -126,7 +131,7 @@ export function convertMasterQuestionsToExamQuestions(
         cleanReference = `BACB 6th Edition BCBA TCO Item ${cleanReference}`;
       }
     } else {
-      cleanReference = cleanReference || `BACB BCaBA TCO Item ${domainId}.1`;
+      cleanReference = cleanReference || `BACB BCaBA 6th Edition TCO Domain ${domainId}`;
     }
 
     return {
@@ -149,28 +154,69 @@ export function convertMasterQuestionsToExamQuestions(
   });
 }
 
+// Official BCaBA scored distribution (150 scored questions, 6th Edition
+// TCO). Practice exams of any length keep these domain proportions.
+const BCABA_BLUEPRINT: Record<string, number> = {
+  A: 10, B: 18, C: 20, D: 10, E: 18, F: 17, G: 22, H: 20, I: 15,
+};
+
+function shuffle<T>(items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 /**
  * Randomizes and selects up to `count` questions from a supplied pool.
- * There is deliberately no built-in fallback bank on the client.
+ * BCaBA exams across all domains follow the official scored blueprint
+ * proportions (largest-remainder allocation, shortfalls filled from the
+ * remaining pool). There is deliberately no built-in fallback bank on
+ * the client.
  */
 export function generateExamQuestions(
   count: number,
   targetDomain?: string,
   customQuestions?: Question[],
-  _certification: CertificationLevel = 'RBT'
+  certification: CertificationLevel = 'RBT'
 ): Question[] {
-  void _certification; // kept for API compatibility with existing callers
   const sourceBank = customQuestions && customQuestions.length > 0 ? customQuestions : [];
   const pool =
     targetDomain && targetDomain !== 'ALL'
       ? sourceBank.filter((q) => q.domainId === targetDomain)
       : sourceBank;
 
-  const shuffled = [...pool];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  if (certification !== 'BCaBA' || (targetDomain && targetDomain !== 'ALL')) {
+    return shuffle(pool).slice(0, Math.min(count, pool.length));
   }
 
-  return shuffled.slice(0, Math.min(count, shuffled.length));
+  const total = Math.min(count, pool.length);
+  const blueprintTotal = Object.values(BCABA_BLUEPRINT).reduce((a, b) => a + b, 0);
+  const domains = Object.keys(BCABA_BLUEPRINT);
+  const exact = domains.map((d) => (BCABA_BLUEPRINT[d] / blueprintTotal) * total);
+  const allocation = exact.map((n) => Math.floor(n));
+  let remaining = total - allocation.reduce((a, b) => a + b, 0);
+  const byRemainder = domains
+    .map((d, i) => ({ i, r: exact[i] - allocation[i] }))
+    .sort((a, b) => b.r - a.r);
+  for (const { i } of byRemainder) {
+    if (remaining <= 0) break;
+    allocation[i]++;
+    remaining--;
+  }
+
+  const selected: Question[] = [];
+  const leftovers: Question[] = [];
+  domains.forEach((d, i) => {
+    const inDomain = shuffle(pool.filter((q) => q.domainId === d));
+    selected.push(...inDomain.slice(0, allocation[i]));
+    leftovers.push(...inDomain.slice(allocation[i]));
+  });
+  // A thin domain shouldn't shorten the exam: top up from what's left.
+  if (selected.length < total) {
+    selected.push(...shuffle(leftovers).slice(0, total - selected.length));
+  }
+  return shuffle(selected);
 }

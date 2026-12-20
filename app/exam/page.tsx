@@ -45,13 +45,23 @@ type ExamMode = 'timed' | 'untimed';
 const EXAM_STORAGE_KEY = 'rbt_exam_active_session_v3';
 
 export default function ExamPage() {
+  return <ExamExperience />;
+}
+
+export function ExamExperience({
+  initialCertification = 'RBT',
+}: {
+  initialCertification?: CertificationLevel;
+}) {
   const { language, t } = useLanguage();
 
   // Certification & Setup State
-  const [certification, setCertification] = useState<CertificationLevel>('RBT');
+  const [certification, setCertification] = useState<CertificationLevel>(initialCertification);
   const [phase, setPhase] = useState<ExamPhase>('setup');
   const [mode, setMode] = useState<ExamMode>('timed');
-  const [questionCount, setQuestionCount] = useState<number>(85);
+  const [questionCount, setQuestionCount] = useState<number>(
+    getCertificationConfig(initialCertification).officialExamQuestionCount
+  );
   const [domainFocus, setDomainFocus] = useState<string>('ALL');
 
   // Active Exam State
@@ -114,12 +124,21 @@ export default function ExamPage() {
 
     let convertedQuestions: Question[] = [];
     try {
-      const res = await fetch(`/api/questions?limit=150&certification=${certification}&status=published`);
-      if (res.ok) {
+      // Page through the whole published pool (API caps a page at 200), so
+      // full-length exams can draw on every question, not just page one.
+      const pool: any[] = [];
+      for (let page = 1; page <= 10; page++) {
+        const res = await fetch(
+          `/api/questions?limit=200&page=${page}&certification=${certification}&status=published`
+        );
+        if (!res.ok) break;
         const json = (await res.json()) as any;
-        if (json && json.data && Array.isArray(json.data) && json.data.length > 0) {
-          convertedQuestions = convertMasterQuestionsToExamQuestions(json.data, certification);
-        }
+        if (!json || !Array.isArray(json.data) || json.data.length === 0) break;
+        pool.push(...json.data);
+        if (pool.length >= (json.total || 0)) break;
+      }
+      if (pool.length > 0) {
+        convertedQuestions = convertMasterQuestionsToExamQuestions(pool, certification);
       }
     } catch (e) {
       console.error('Failed to fetch live DB questions for exam:', e);
